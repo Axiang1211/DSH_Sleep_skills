@@ -34,4 +34,16 @@ with TemporaryDirectory(prefix='sleep bundle ') as temporary:
     node(cli, 'sleep', 'demo')
     helper = home / 'dsh/skills/sleep-memory/scripts/recall.mjs'
     assert json.loads(node(helper, 'search', 'Aurora'))
+    expected = json.loads(node(helper, 'search', 'Aurora'))
+    transfer = home / 'transfer'
+    node(cli, 'backup', str(transfer))
+    env.update(DSH_HOME=str(home / 'second host'), DSH_SLEEP_HOME=str(home / 'second home'),
+               DSH_SLEEP_CONFIG=str(home / 'second home/config.json'))
+    subprocess.run(['node', str(source / 'bin/setup.mjs')], stdin=subprocess.DEVNULL,
+                   cwd=home, env=env, check=True)
+    second_cli = home / 'second home/app/bin/sleep.mjs'
+    node(second_cli, 'restore', str(transfer))
+    second_helper = home / 'second host/skills/sleep-memory/scripts/recall.mjs'
+    assert json.loads(node(second_helper, 'search', 'Aurora')) == expected
+    assert json.loads(node(second_cli, 'status', 'demo'))['events'] == 3
     print(f'{archive.name}: installed CLI and skill verified')
