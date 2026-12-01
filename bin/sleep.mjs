@@ -12,6 +12,8 @@ import { loadDshApi } from '../src/dsh-api.mjs';
 const help = `DSH Sleep — persistent evidence, not a larger native context window
 Usage: dsh-sleep <command> [arguments]
   init                              Create disabled config; keep existing config
+  backup <new-folder>               Snapshot all memory scopes to a new folder
+  restore <backup-folder>           Restore verified memory in a fresh home
   verify [--model]                  Check a temporary archive; optionally query your configured model
   doctor [--dsh]                    Check storage/config; optionally check DSH module APIs
   config bind <session-id> <scope>   Save an exact session mapping (does not enable recording)
@@ -34,6 +36,12 @@ async function main(args) {
   const [cmd,scope,...rest]=args;
   if (!cmd || ['help','--help','-h'].includes(cmd)) { console.log(help); return; }
   if (cmd==='install') { const { install }=await import('./install.mjs'); out(install()); return; }
+  if (cmd === 'backup' || cmd === 'restore') {
+    if (!scope || rest.length) throw new Error('Usage: ' + cmd + ' <folder>');
+    const { backupMemory, restoreMemory } = await import('../src/transfer.mjs');
+    out(await (cmd === 'backup' ? backupMemory(scope) : restoreMemory(scope)));
+    return;
+  }
   if (cmd === 'verify') {
     if ((scope !== undefined && scope !== '--model') || rest.length) throw new Error('Usage: verify [--model]');
     let model;

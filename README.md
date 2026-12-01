@@ -28,12 +28,12 @@
 
 給 DeepSeek Harness（DSH）與個人代理使用的持久記憶預覽版。採 MIT 授權，可下載、自行安裝與修改。核心不需要 npm 相依套件或 API Key。
 
-> **v0.1.0-beta.1：公開測試版。** 這是受 SLEEP 啟發的外部記憶系統，不是論文的權重訓練實作，也不會把模型的原生上下文窗口改成無限大。已用官方 DSH 0.2.2-rc.1 runtime 與腳本模型驗證訊息存檔、工具執行、跨 session 回憶及插件卸載；另以官方 CLI 啟動測試 profile，在第一個 session 告知隨機六位數代號，重開 DSH 後由另一個 session 的本機 Qwen2.5-0.5B-Instruct 答回。桌面和真實聊天帳號仍待實測。
+> **v0.1.0-beta.2：公開測試版。** 這是受 SLEEP 啟發的外部記憶系統，不是論文的權重訓練實作，也不會把模型的原生上下文窗口改成無限大。已用官方 DSH 0.2.2-rc.1 runtime 與腳本模型驗證訊息存檔、工具執行、跨 session 回憶及插件卸載；另以官方 CLI 啟動測試 profile，在第一個 session 告知隨機六位數代號，重開 DSH 後由另一個 session 的本機 Qwen2.5-0.5B-Instruct 答回。桌面和真實聊天帳號仍待實測。
 
 ## 下載與安裝
 
 1. 安裝 [Node.js 24 LTS](https://nodejs.org/)（核心最低 24.0；DSH 整合需要 24.9 以上）。目前沒有內含 Node 的 exe / dmg。
-2. 直接下載 [beta.1 安裝 ZIP](https://github.com/Axiang1211/DSH_Sleep_skills/releases/download/v0.1.0-beta.1/dsh-sleep-skills-0.1.0-beta.1.zip)，或從 [Releases](https://github.com/Axiang1211/DSH_Sleep_skills/releases) 下載版本 ZIP，或直接下載 [main 原始碼 ZIP](https://github.com/Axiang1211/DSH_Sleep_skills/archive/refs/heads/main.zip)，解壓縮。
+2. 直接下載 [beta.2 安裝 ZIP](https://github.com/Axiang1211/DSH_Sleep_skills/releases/download/v0.1.0-beta.2/dsh-sleep-skills-0.1.0-beta.2.zip)，或從 [Releases](https://github.com/Axiang1211/DSH_Sleep_skills/releases) 下載版本 ZIP，或直接下載 [main 原始碼 ZIP](https://github.com/Axiang1211/DSH_Sleep_skills/archive/refs/heads/main.zip)，解壓縮。
 3. Windows 雙擊 `Install.cmd`。macOS / Linux 在解壓縮目錄執行：
 
    ```sh
@@ -120,6 +120,25 @@ node bin/sleep.mjs review owner-personal m_實際ID accept
 ```
 
 檢查摘要與 quote 是否相符後才接受；用 `reject` 拒絕。精確引文只能證明文字存在，不能證明摘要正確。候選與拒絕的摘要不參與搜尋或注入；接受後，摘要中的新關鍵字也能找回對應原文。原始資料始終可搜尋，模型失敗不會刪除來源。每次 `sleep` 最多處理 20 筆，來源預算由 `sleepMaxBytes` 控制（預設 96,000 bytes、可設 65,536～1,000,000）。單筆序列化後超出預算會明確報錯，調高預算後可重試；被模型略過的事件保留待整理。背景排程在 DSH 執行期間每次最多一批，低於門檻的尾批可手動處理。
+
+## 記憶備份與搬家
+
+在舊電腦的安裝目錄執行以下命令。最後一個參數是要新建的備份資料夾，父目錄需已存在。
+
+```sh
+node bin/sleep.mjs backup "sleep-backup"
+```
+
+可以在 DSH 使用期間備份。SQLite 會將所有記憶範圍已提交的資料寫入一致的快照，包括原文、審核狀態、索引和已忘記事件的去重標記。整個資料夾包含 `memory.sqlite` 與 SHA-256 清單，應視同私人聊天記錄保管。備份含有建立當時的資料，之後執行 `forget` 只會更新目前使用中的資料庫。
+
+將整個資料夾複製到新電腦。先安裝 DSH Sleep，按 Enter 略過綁定，關閉目的端的 DSH，在首次執行 `doctor` 或匯入資料前還原：
+
+```sh
+node bin/sleep.mjs restore "sleep-backup"
+node bin/sleep.mjs status owner-personal
+```
+
+把 `owner-personal` 換成原本使用的記憶範圍。還原只接受尚無記憶資料庫的目的地，校驗通過才寫入。若目的端已有記憶，可指定新的 `DSH_SLEEP_HOME`，並讓 CLI 與 DSH 使用相同位置。目的資料庫請放在支援硬連結的本機磁碟（例如 NTFS 或 APFS）；備份資料夾可經一般外接碟傳送。最後在新電腦綁定私人 session、選擇原本的記憶範圍，再重新載入 profile。設定、登入資料及 session 映射由新電腦自行管理。
 
 ## 記憶管理
 
